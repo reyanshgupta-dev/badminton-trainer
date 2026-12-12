@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:flutter_tts/flutter_tts.dart';
 
 void main() {
   runApp(const BadmintonApp());
@@ -107,24 +108,38 @@ class _DrillScreenState extends State<DrillScreen> {
   bool _isWorking = true;
   bool _isPaused = true; 
   Timer? _timer;
+  
+  // Audio setup
+  final FlutterTts _flutterTts = FlutterTts();
 
   @override
   void initState() {
     super.initState();
     _workSeconds = widget.timeInSeconds; 
     _timeLeft = _workSeconds;
+    
+    // Configure the voice
+    _flutterTts.setLanguage("en-US");
+    _flutterTts.setSpeechRate(0.5); 
+    _flutterTts.setVolume(1.0);
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) => _tick());
   }
 
   @override
   void dispose() {
     _timer?.cancel(); 
+    _flutterTts.stop(); // Stop talking if they leave the screen
     super.dispose();
   }
 
   void _togglePause() {
     setState(() {
       _isPaused = !_isPaused;
+      // If we just hit play, say what to do
+      if (!_isPaused) {
+        _flutterTts.speak(_isWorking ? "Start" : "Rest");
+      }
     });
   }
 
@@ -133,6 +148,7 @@ class _DrillScreenState extends State<DrillScreen> {
       _isPaused = true;
       _isWorking = true;
       _timeLeft = _workSeconds;
+      _flutterTts.stop();
     });
   }
 
@@ -143,12 +159,15 @@ class _DrillScreenState extends State<DrillScreen> {
       if (_timeLeft > 1) {
         _timeLeft--;
       } else {
+        // Time is up! Switch between Work and Rest
         if (_isWorking) {
           _isWorking = false;
           _timeLeft = _restSeconds;
+          _flutterTts.speak("Rest");
         } else {
           _isWorking = true;
           _timeLeft = _workSeconds;
+          _flutterTts.speak("Start");
         }
       }
     });
@@ -175,48 +194,52 @@ class _DrillScreenState extends State<DrillScreen> {
         foregroundColor: Colors.white,
       ),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              height: 200,
-              width: 300,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                image: const DecorationImage(
-                  image: AssetImage('assets/pushup.jpg'), // The image you added!
-                  fit: BoxFit.cover,
+        // SingleChildScrollView fixes the yellow/black stripe overflow error
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 2D Image
+              Container(
+                height: 200,
+                width: 300,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  image: const DecorationImage(
+                    image: AssetImage('assets/pushup.jpg'), 
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            
-            Text(
-              _isWorking ? 'WORK' : 'REST',
-              style: TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-                color: _isWorking ? Colors.red : Colors.blue,
+              const SizedBox(height: 20),
+              
+              Text(
+                _isWorking ? 'WORK' : 'REST',
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: _isWorking ? Colors.red : Colors.blue,
+                ),
               ),
-            ),
 
-            Text(
-              _formatTime(_timeLeft),
-              style: const TextStyle(fontSize: 80, fontWeight: FontWeight.bold, color: Colors.black),
-            ),
-            const SizedBox(height: 20),
+              Text(
+                _formatTime(_timeLeft),
+                style: const TextStyle(fontSize: 80, fontWeight: FontWeight.bold, color: Colors.black),
+              ),
+              const SizedBox(height: 20),
 
-            IconButton(
-              iconSize: 60,
-              icon: Icon(_isPaused ? Icons.play_circle_fill : Icons.pause_circle_filled, color: Colors.teal),
-              onPressed: _togglePause,
-            ),
-            
-            TextButton(
-              onPressed: _resetTimer,
-              child: const Text('Reset', style: TextStyle(color: Colors.grey)),
-            )
-          ],
+              IconButton(
+                iconSize: 60,
+                icon: Icon(_isPaused ? Icons.play_circle_fill : Icons.pause_circle_filled, color: Colors.teal),
+                onPressed: _togglePause,
+              ),
+              
+              TextButton(
+                onPressed: _resetTimer,
+                child: const Text('Reset', style: TextStyle(color: Colors.grey)),
+              )
+            ],
+          ),
         ),
       ),
     );
