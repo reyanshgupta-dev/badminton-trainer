@@ -1,5 +1,5 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 void main() {
   runApp(const BadmintonApp());
@@ -35,29 +35,30 @@ class HomeScreen extends StatelessWidget {
       ),
       body: ListView(
         children: [
-          _buildDrillCard(context, 'Footwork Ladder', 'Agility • 50 mins'),
-          _buildDrillCard(context, 'Shadow Badminton', 'Agility • 45 mins'),
-          _buildDrillCard(context, 'Wall Practice', 'With racket • 1 hour'),
-          _buildDrillCard(context, 'Footwork Cone', 'Agility • 45 mins'),
-          _buildDrillCard(context, 'Planks', 'Core and abs • 1 hr'),
-          _buildDrillCard(context, 'Crunches', 'Core and abs • 40 mins'),
-          _buildDrillCard(context, 'Push-ups', 'Upper body • 30 mins'),
-          _buildDrillCard(context, 'Skipping', 'Lower body • 30 mins'),
-          _buildDrillCard(context, 'Weights', 'Lower body • 30 mins'),
-          _buildDrillCard(context, 'Weights', 'Upper body • 30 mins'),
-          _buildDrillCard(context, 'Stepper', 'Lower body • 1 hr'),
-          _buildDrillCard(context, 'Running Agility', 'Agility • 1hr'),
-          _buildDrillCard(context, 'Standing Agility', 'Agility • 1hr'),
-          _buildDrillCard(context, 'Warmup', 'Warmup • 30 mins'),
-          _buildDrillCard(context, 'Cooldown', 'Cooldown • 30 mins'),
-          _buildDrillCard(context, 'Jumps', 'Lower body • 1hr'),
-          _buildDrillCard(context, 'Running', 'Lower body • 1hr'),
+          // Time is in seconds (Minutes * 60)
+          _buildDrillCard(context, 'Footwork Ladder', 'Agility', 50 * 60),
+          _buildDrillCard(context, 'Shadow Badminton', 'Agility', 45 * 60),
+          _buildDrillCard(context, 'Wall Practice', 'With racket', 60 * 60),
+          _buildDrillCard(context, 'Footwork Cone', 'Agility', 45 * 60),
+          _buildDrillCard(context, 'Planks', 'Core and abs', 60 * 60),
+          _buildDrillCard(context, 'Crunches', 'Core and abs', 40 * 60),
+          _buildDrillCard(context, 'Push-ups', 'Upper body', 30 * 60),
+          _buildDrillCard(context, 'Skipping', 'Lower body', 30 * 60),
+          _buildDrillCard(context, 'Weights', 'Lower body', 30 * 60),
+          _buildDrillCard(context, 'Weights', 'Upper body', 30 * 60),
+          _buildDrillCard(context, 'Stepper', 'Lower body', 60 * 60),
+          _buildDrillCard(context, 'Running Agility', 'Agility', 60 * 60),
+          _buildDrillCard(context, 'Standing Agility', 'Agility', 60 * 60),
+          _buildDrillCard(context, 'Warmup', 'Warmup', 30 * 60),
+          _buildDrillCard(context, 'Cooldown', 'Cooldown', 30 * 60),
+          _buildDrillCard(context, 'Jumps', 'Lower body', 60 * 60),
+          _buildDrillCard(context, 'Running', 'Lower body', 60 * 60),
         ],
       ),
     );
   }
 
- Widget _buildDrillCard(BuildContext context, String title, String subtitle) {
+  Widget _buildDrillCard(BuildContext context, String title, String subtitle, int timeInSeconds) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: ListTile(
@@ -69,7 +70,11 @@ class HomeScreen extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => DrillScreen(title: title, subtitle: subtitle),
+              builder: (context) => DrillScreen(
+                title: title, 
+                subtitle: subtitle, 
+                timeInSeconds: timeInSeconds,
+              ),
             ),
           );
         },
@@ -81,36 +86,42 @@ class HomeScreen extends StatelessWidget {
 class DrillScreen extends StatefulWidget {
   final String title;
   final String subtitle;
+  final int timeInSeconds;
 
-  const DrillScreen({super.key, required this.title, required this.subtitle});
+  const DrillScreen({
+    super.key, 
+    required this.title, 
+    required this.subtitle, 
+    required this.timeInSeconds
+  });
 
   @override
   State<DrillScreen> createState() => _DrillScreenState();
 }
 
 class _DrillScreenState extends State<DrillScreen> {
-  // --- TIMER SETTINGS ---
-  int _workSeconds = 30; // Change this later to match the actual exercise
-  int _restSeconds = 15; // Time to rest between sets
+  late int _workSeconds;
+  int _restSeconds = 15; 
   
-  int _timeLeft = 30;
+  late int _timeLeft;
   bool _isWorking = true;
-  bool _isPaused = true;  // It starts paused until they hit play
-    Timer? _timer;
-	  @override
+  bool _isPaused = true; 
+  Timer? _timer;
+
+  @override
   void initState() {
     super.initState();
-    // This runs the _tick function every 1000 milliseconds (1 second)
+    _workSeconds = widget.timeInSeconds; 
+    _timeLeft = _workSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) => _tick());
   }
 
   @override
   void dispose() {
-    _timer?.cancel(); // Stops the timer if they leave the screen
+    _timer?.cancel(); 
     super.dispose();
   }
 
-  // --- THE TIMER LOGIC ---
   void _togglePause() {
     setState(() {
       _isPaused = !_isPaused;
@@ -125,7 +136,6 @@ class _DrillScreenState extends State<DrillScreen> {
     });
   }
 
-  // This function runs every 1 second
   void _tick() {
     if (_isPaused) return;
 
@@ -133,26 +143,31 @@ class _DrillScreenState extends State<DrillScreen> {
       if (_timeLeft > 1) {
         _timeLeft--;
       } else {
-        // Time is up! Switch between Work and Rest
         if (_isWorking) {
-          // Switch to REST
           _isWorking = false;
           _timeLeft = _restSeconds;
-          // TODO: Add audio callout for "Rest" here later
         } else {
-          // Switch to WORK
           _isWorking = true;
           _timeLeft = _workSeconds;
-          // TODO: Add audio callout for "Start" here later
         }
       }
     });
   }
 
+  String _formatTime(int totalSeconds) {
+    int hours = totalSeconds ~/ 3600;
+    int minutes = (totalSeconds % 3600) ~/ 60;
+    int seconds = totalSeconds % 60;
+    
+    String h = hours > 0 ? '${hours.toString().padLeft(2, '0')}:' : '';
+    String m = minutes.toString().padLeft(2, '0');
+    String s = seconds.toString().padLeft(2, '0');
+    
+    return '$h$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
-    // This keeps the timer ticking every second
-    // (We use a widget timer to trigger the _tick function)
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
@@ -163,18 +178,19 @@ class _DrillScreenState extends State<DrillScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // 2D Image Placeholder
             Container(
               height: 200,
               width: 300,
-              color: Colors.grey[300],
-              child: const Center(
-                child: Text('2D Image Will Go Here', style: TextStyle(color: Colors.grey)),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                image: const DecorationImage(
+                  image: AssetImage('assets/pushup.jpg'), // The image you added!
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             const SizedBox(height: 20),
             
-            // WORK or REST indicator
             Text(
               _isWorking ? 'WORK' : 'REST',
               style: TextStyle(
@@ -184,21 +200,18 @@ class _DrillScreenState extends State<DrillScreen> {
               ),
             ),
 
-            // Big Countdown Timer
             Text(
-              '00:${_timeLeft.toString().padLeft(2, '0')}',
-              style: const TextStyle(fontSize: 90, fontWeight: FontWeight.bold, color: Colors.black),
+              _formatTime(_timeLeft),
+              style: const TextStyle(fontSize: 80, fontWeight: FontWeight.bold, color: Colors.black),
             ),
             const SizedBox(height: 20),
 
-            // Play / Pause Button
             IconButton(
               iconSize: 60,
               icon: Icon(_isPaused ? Icons.play_circle_fill : Icons.pause_circle_filled, color: Colors.teal),
               onPressed: _togglePause,
             ),
             
-            // Reset Button
             TextButton(
               onPressed: _resetTimer,
               child: const Text('Reset', style: TextStyle(color: Colors.grey)),
